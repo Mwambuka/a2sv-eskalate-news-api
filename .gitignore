@@ -6,7 +6,7 @@ backend/node_modules
 dist/
 backend/dist/
 
-# Environment variables — never commit secrets
+# Environment variables
 .env
 backend/.env
 
