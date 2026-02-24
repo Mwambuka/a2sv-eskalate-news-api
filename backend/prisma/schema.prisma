@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum Role {
+  AUTHOR
+  READER
+}
+
+enum ArticleStatus {
+  DRAFT
+  PUBLISHED
+}
+
+// ─── Models ───────────────────────────────────────────────────────────────────
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role
+  createdAt    DateTime  @default(now())
+
+  articles  Article[]
+  readLogs  ReadLog[]
+}
+
+model Article {
+  id        String        @id @default(uuid()) @db.Uuid
+  title     String
+  content   String
+  category  String
+  status    ArticleStatus @default(DRAFT)
+  authorId  String        @db.Uuid
+  createdAt DateTime      @default(now())
+  deletedAt DateTime?
+
+  author    User             @relation(fields: [authorId], references: [id])
+  readLogs  ReadLog[]
+  analytics DailyAnalytics[]
+
+  @@index([authorId])
+  @@index([status])
+  @@index([deletedAt])
+  @@index([category])
+}
+
+model ReadLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  articleId String   @db.Uuid
+  readerId  String?  @db.Uuid
+  readAt    DateTime @default(now())
+
+  article Article @relation(fields: [articleId], references: [id])
+  reader  User?   @relation(fields: [readerId], references: [id])
+
+  @@index([articleId])
+  @@index([readAt])
+}
+
+model DailyAnalytics {
+  id        String   @id @default(uuid()) @db.Uuid
+  articleId String   @db.Uuid
+  viewCount Int
+  date      DateTime
+
+  article Article @relation(fields: [articleId], references: [id])
+
+  // Unique constraint doubles as a B-tree index for (articleId, date) lookups
+  @@unique([articleId, date])
+}
